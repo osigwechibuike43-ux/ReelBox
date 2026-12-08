@@ -1,0 +1,7 @@
+# Read-only public catalog proxies: they serve public data, so JWT verification is off
+# (this also keeps them working with Supabase's new publishable keys). Both are rate limited in code.
+[functions.tmdb]
+verify_jwt = false
+
+[functions.archive]
+verify_jwt = false
