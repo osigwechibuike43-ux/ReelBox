@@ -43,17 +43,40 @@ begin
   )
   on conflict (id) do nothing;
   return new;
+exception when others then
+  -- Never block sign-up (this auth instance may be shared with other apps);
+  -- the client calls rb_ensure_profile() on first load as a fallback.
+  return new;
 end $$;
 
 drop trigger if exists rb_on_auth_user_created on auth.users;
 create trigger rb_on_auth_user_created after insert on auth.users
   for each row execute function public.rb_handle_new_user();
 
--- Backfill profiles for users that existed before this migration.
-insert into public.rb_profiles (id, display_name)
-select u.id, left(coalesce(u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1)), 60)
-from auth.users u
-on conflict (id) do nothing;
+-- Lazily create the caller's profile (users who existed before ReelBox, or if the trigger failed).
+-- No bulk backfill: users of other apps sharing this auth instance should not appear in ReelBox.
+create or replace function public.rb_ensure_profile()
+returns public.rb_profiles language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  result public.rb_profiles;
+begin
+  if uid is null then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+  insert into public.rb_profiles (id, display_name)
+  select u.id, left(coalesce(u.raw_user_meta_data ->> 'display_name',
+                             u.raw_user_meta_data ->> 'full_name',
+                             u.raw_user_meta_data ->> 'name',
+                             split_part(u.email, '@', 1)), 60)
+  from auth.users u where u.id = uid
+  on conflict (id) do nothing;
+  select * into result from public.rb_profiles where id = uid;
+  return result;
+end $$;
+
+revoke execute on function public.rb_ensure_profile() from public, anon;
+grant execute on function public.rb_ensure_profile() to authenticated;
 
 create or replace function public.rb_is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
@@ -62,8 +85,6 @@ $$;
 
 alter table public.rb_profiles enable row level security;
 
-drop policy if exists "rb_profiles readable" on public.rb_profiles;
-create policy "rb_profiles readable" on public.rb_profiles for select using (true);
 
 drop policy if exists "rb_profiles self update" on public.rb_profiles;
 create policy "rb_profiles self update" on public.rb_profiles for update
@@ -243,3 +264,11 @@ create policy "rb-media avatar update" on storage.objects for update
 
 -- To make yourself an admin, run in the SQL editor:
 --   update public.rb_profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');
+
+-- Profiles are visible to their owner, and publicly only once the user has posted a review
+-- (needed to show review authors). Defined last because it references rb_reviews.
+drop policy if exists "rb_profiles readable" on public.rb_profiles;
+create policy "rb_profiles readable" on public.rb_profiles for select using (
+  auth.uid() = id
+  or exists (select 1 from public.rb_reviews r where r.user_id = rb_profiles.id)
+);
