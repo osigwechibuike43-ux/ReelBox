@@ -35,7 +35,7 @@ export default function Login() {
     }
   }
 
-  const onProvider = async (p: 'google' | 'github') => {
+  const onProvider = async (p: 'google') => {
     setOauthBusy(true)
     try { sessionStorage.setItem(NEXT_KEY, next) } catch { /* ignore */ }
     try { await signInWithProvider(p) } catch (e) { setFormError(errorMessage(e)); setOauthBusy(false) }

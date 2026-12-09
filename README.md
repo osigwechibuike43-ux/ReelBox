@@ -21,7 +21,7 @@ A production-ready movie & TV streaming platform. Discover everything on TMDB, w
 | **Continue watching** | Progress is saved to Supabase when signed in (localStorage for guests) and resumes where you stopped |
 | **Library** | My List (movie/TV filter), watch history (remove or clear), my reviews |
 | **Reviews** | 1–10 ratings with written reviews, average score, pagination, edit or delete your own. Admins can moderate |
-| **Auth** | Email/password with a strength meter, Google, GitHub, email confirmation, forgot/reset password, protected and admin routes, safe `?next=` redirects |
+| **Auth** | Email/password with a strength meter, Google, email confirmation, forgot/reset password, protected and admin routes, safe `?next=` redirects |
 | **Account** | Avatar upload, display name, unique username, country, theme (dark, light or system), password change |
 | **Admin** | Stats, search, publish/unpublish, edit, delete (removes the file too), auto-fill from TMDB, artwork upload, a required distribution-rights note |
 | **UX** | Dark and light mode with no flash on load, skeleton loaders, empty and error states with retry, toasts, mobile bottom nav, skip link, focus-trapped modals, ARIA labels, reduced-motion support |
@@ -51,7 +51,7 @@ No CLI? Paste `supabase/migrations/20261207000000_reelbox_init.sql` into the SQL
 
 ### 3. Auth settings (Supabase dashboard → Authentication)
 - **URL Configuration:** set Site URL to your domain, and add `http://localhost:5173/**` and `https://your-domain.com/**` to Redirect URLs.
-- **Providers:** enable Google and/or GitHub with their client IDs. Social login is optional, and email works without it.
+- **Providers:** enable Google with its client ID. Social login is optional, and email works without it.
 
 ### 4. Run
 ```bash

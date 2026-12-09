@@ -14,7 +14,7 @@ interface AuthState {
   isAdmin: boolean
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string, displayName: string) => Promise<{ needsConfirmation: boolean }>
-  signInWithProvider: (provider: 'google' | 'github') => Promise<void>
+  signInWithProvider: (provider: 'google') => Promise<void>
   signOut: () => Promise<void>
   sendPasswordReset: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
